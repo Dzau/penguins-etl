@@ -38,7 +38,9 @@ ENV PATH="/app/.venv/bin:${PATH}" \
     PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1
 
-# 11. Run as the ordinary user, not root
+# 11. Run as the ordinary user, not root. The documented run command replaces
+#     it with your own user ID (--user "$(id -u):$(id -g)"), so the container
+#     can write to the mounted output/ directory on any Linux host.
 USER app
 
 # 12. Default command: the complete pipeline on data/penguins.csv -> output/.

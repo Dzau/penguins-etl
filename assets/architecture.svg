@@ -22,7 +22,7 @@
 
   <!-- ===== Container boundary ===== -->
   <rect x="232" y="58" width="730" height="360" rx="12" fill="#eef4fb" stroke="#4a6fa5" stroke-width="2" stroke-dasharray="9 6"/>
-  <text x="250" y="83" font-weight="bold" font-size="14">Docker container: penguins-etl:1.0.0</text>
+  <text x="250" y="83" font-weight="bold" font-size="14">Docker container: penguins-etl:1.0.1</text>
   <text x="520" y="83" class="small">python:3.13-slim · pandas · runs as non-root user "app" · WORKDIR /app</text>
 
   <!-- orchestrator -->
@@ -128,7 +128,7 @@
   <rect x="640" y="500" width="240" height="110" rx="8" class="ext"/>
   <text x="760" y="526" text-anchor="middle" font-weight="bold" font-size="14">GitHub Container Registry</text>
   <text x="760" y="548" text-anchor="middle" class="mono" font-size="12">ghcr.io/dzau/</text>
-  <text x="760" y="565" text-anchor="middle" class="mono" font-size="12">penguins-etl:1.0.0</text>
+  <text x="760" y="565" text-anchor="middle" class="mono" font-size="12">penguins-etl:1.0.1</text>
   <text x="760" y="587" text-anchor="middle">public image</text>
 
   <rect x="960" y="500" width="230" height="110" rx="8" class="ext"/>
@@ -138,7 +138,7 @@
   <text x="1075" y="585" text-anchor="middle" class="mono" font-size="12">docker run ghcr.io/…</text>
 
   <line x1="260" y1="555" x2="338" y2="555" class="flow"/>
-  <text x="299" y="546" text-anchor="middle" class="label">tag v1.0.0</text>
+  <text x="299" y="546" text-anchor="middle" class="label">tag v1.0.1</text>
   <line x1="560" y1="555" x2="638" y2="555" class="flow"/>
   <text x="599" y="546" text-anchor="middle" class="label">push image</text>
   <line x1="880" y1="555" x2="958" y2="555" class="flow"/>

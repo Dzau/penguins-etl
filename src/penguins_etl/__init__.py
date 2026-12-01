@@ -8,4 +8,4 @@ Stages:
 pipeline.py runs the three stages in order and records run metrics.
 """
 
-__version__ = "1.0.0"
+__version__ = "1.0.1"

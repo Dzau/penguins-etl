@@ -42,25 +42,38 @@ cd penguins-etl
 **2. Build the image**
 
 ```bash
-docker build -t penguins-etl:1.0.0 .
+docker build -t penguins-etl:1.0.1 .
 ```
 
 **3. Run the complete pipeline on the sample data (one command)**
 
+On macOS or Linux (bash or zsh):
+
 ```bash
 mkdir -p output
-docker run --rm -v "$PWD/data:/app/data:ro" -v "$PWD/output:/app/output" penguins-etl:1.0.0
+docker run --rm --user "$(id -u):$(id -g)" -v "$PWD/data:/app/data:ro" -v "$PWD/output:/app/output" penguins-etl:1.0.1
 ```
 
-`-v "$PWD/data:/app/data:ro"` mounts the sample input read-only, and
-`-v "$PWD/output:/app/output"` mounts `output/` so that the results stay on
-your computer. The `mkdir -p output` comes first so that the directory belongs
-to you and not to root (see [Troubleshooting](#troubleshooting)).
+- `-v "$PWD/data:/app/data:ro"` mounts the sample input read-only.
+- `-v "$PWD/output:/app/output"` mounts `output/`, so the results stay on your
+  computer after the container exits.
+- `--user "$(id -u):$(id -g)"` runs the container with your own user ID, so it
+  can write to `output/` on any Linux computer, and the files belong to you.
+- `mkdir -p output` comes first: if Docker creates the directory, on Linux it
+  belongs to root.
+
+On Windows PowerShell, write `${PWD}` and leave out `--user` (`id` does not
+exist there, and Docker Desktop handles file ownership):
+
+```powershell
+mkdir output -Force
+docker run --rm -v "${PWD}/data:/app/data:ro" -v "${PWD}/output:/app/output" penguins-etl:1.0.1
+```
 
 **4. Run the automated tests inside the container**
 
 ```bash
-docker run --rm penguins-etl:1.0.0 pytest -v
+docker run --rm penguins-etl:1.0.1 pytest -v
 ```
 
 The output ends with `20 passed`. pytest returns exit status 0 when every
@@ -74,18 +87,20 @@ is inside the image, so only the output directory is mounted:
 
 ```bash
 mkdir -p output
-docker run --rm -v "$PWD/output:/app/output" ghcr.io/dzau/penguins-etl:1.0.0
+docker run --rm --user "$(id -u):$(id -g)" -v "$PWD/output:/app/output" ghcr.io/dzau/penguins-etl:1.0.1
 ```
 
 The tests run the same way:
 
 ```bash
-docker run --rm ghcr.io/dzau/penguins-etl:1.0.0 pytest -v
+docker run --rm ghcr.io/dzau/penguins-etl:1.0.1 pytest -v
 ```
 
 The image is built, tested, and pushed by the GitHub Actions workflow
 [`.github/workflows/publish.yml`](.github/workflows/publish.yml) when a version
-tag like `v1.0.0` is pushed.
+tag like `v1.0.1` is pushed. Version `1.0.0` is still available; `1.0.1`
+adds the `--user` option to the documented commands and fixes code style, and
+gives identical results.
 
 ### Run on your own file
 
@@ -93,8 +108,9 @@ The pipeline takes two options. Use the image name, followed by the complete
 command:
 
 ```bash
-docker run --rm -v "$PWD/my_data:/app/data:ro" -v "$PWD/output:/app/output" \
-  penguins-etl:1.0.0 python -m penguins_etl.pipeline --input data/my_penguins.csv --output-dir output
+docker run --rm --user "$(id -u):$(id -g)" \
+  -v "$PWD/my_data:/app/data:ro" -v "$PWD/output:/app/output" \
+  penguins-etl:1.0.1 python -m penguins_etl.pipeline --input data/my_penguins.csv --output-dir output
 ```
 
 | Option | Default | Meaning |
@@ -221,13 +237,24 @@ expected summary is
 Run them in the container (no local install):
 
 ```bash
-docker run --rm penguins-etl:1.0.0 pytest -v
+docker run --rm penguins-etl:1.0.1 pytest -v
 ```
 
 Or on the host with [uv](https://docs.astral.sh/uv/), if you have it:
 
 ```bash
 uv run pytest -v
+```
+
+### Code style
+
+The code follows PEP 8, checked by [ruff](https://docs.astral.sh/ruff/) with
+the settings in `pyproject.toml`: line length 88, pycodestyle errors and
+warnings, pyflakes, and import order. GitHub Actions runs the check on every
+push; on your computer, if you have uv:
+
+```bash
+uvx ruff@0.17.6 check
 ```
 
 ## Cloud run on AWS EC2
@@ -241,7 +268,7 @@ no clone. The scripts in [`ec2/`](ec2/) follow DS2022 Class 09:
    prints the next commands.
 3. [`ec2/run_on_ec2.sh`](ec2/run_on_ec2.sh) runs on the instance over `ssh`:
    it prints the instance metadata, runs
-   `docker run --rm -v "$PWD/output:/app/output" ghcr.io/dzau/penguins-etl:1.0.0`,
+   `docker run --rm --user "$(id -u):$(id -g)" -v "$PWD/output:/app/output" ghcr.io/dzau/penguins-etl:1.0.1`,
    lists and prints the saved files, and runs the tests.
 4. `scp` copies `output/` back, then the instance is terminated.
 
@@ -251,6 +278,11 @@ The run used instance `i-063ba73466e1c4583`, a `t3.micro` (x86_64) in
 `us-east-1a`. It pulled the image from `ghcr.io` (no build), ran the
 pipeline, saved the four files to the mounted `output/` directory, and passed
 all 20 tests. The instance was then terminated.
+
+The run used version `1.0.0`, before `--user` was added to the documented
+commands. It did not need it: the `ubuntu` user on the instance has user ID
+1000, the same as the image's user `app`. Version `1.0.1` gives identical
+results.
 
 - Full session log: [`assets/ec2-run.txt`](assets/ec2-run.txt)
 - Saved output, copied back with `scp`:
@@ -305,7 +337,7 @@ $ docker run --rm ghcr.io/dzau/penguins-etl:1.0.0 pytest -q
 penguins-etl/
 ├── Dockerfile                  # python:3.13-slim + uv, non-root user, CMD runs the pipeline
 ├── .dockerignore
-├── pyproject.toml, uv.lock     # dependencies: pandas; dev group: pytest
+├── pyproject.toml, uv.lock     # dependencies: pandas; dev group: pytest; ruff settings
 ├── src/penguins_etl/
 │   ├── extract.py              # Extract stage
 │   ├── transform.py            # Transform stage
@@ -318,22 +350,22 @@ penguins-etl/
 │   └── data/                   # 8-row fixture and its expected summary
 ├── assets/                     # architecture diagram (SVG, PNG), EC2 run log and output
 ├── ec2/                        # launch an EC2 instance and run the image there
-├── .github/workflows/publish.yml   # test, build amd64 + arm64, push to ghcr.io
+├── .github/workflows/publish.yml   # lint, test, build amd64 + arm64, push to ghcr.io
 └── LICENSE
 ```
 
 ## Troubleshooting
 
-- **`PermissionError` or `Permission denied` writing to `output` (Linux).**
-  The container runs as user `app` (UID 1000). If Docker created `output/`
-  itself, it belongs to root. Create it yourself first (`mkdir -p output`),
-  or run the container with your own user ID:
-  `docker run --rm --user "$(id -u):$(id -g)" -v "$PWD/output:/app/output" penguins-etl:1.0.0`.
+- **`Permission denied` writing to `output` (Linux).** Without `--user`, the
+  container runs as its own user `app` (user ID 1000), which may not write to
+  a directory that belongs to another user ID. Keep
+  `--user "$(id -u):$(id -g)"` in the command, and create `output/` before
+  the run (`mkdir -p output`): if Docker creates it, it belongs to root.
 - **`exec format error`.** The image was built for another CPU type, such as
   an image built on an Apple-chip Mac and then run on an Intel/AMD machine. Use the
   `ghcr.io` image, which has both, or build on the machine that runs it.
-- **Windows PowerShell.** Write `${PWD}` instead of `$PWD`:
-  `docker run --rm -v "${PWD}/output:/app/output" penguins-etl:1.0.0`.
+- **Windows PowerShell.** Use the PowerShell command in step 3: `${PWD}`
+  instead of `$PWD`, and no `--user`.
 - **`Input file not found`.** The `-v` for `data/` points to the wrong
   directory: run the command from the repository root.
 

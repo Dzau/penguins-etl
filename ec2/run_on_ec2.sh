@@ -7,7 +7,7 @@
 set -euo pipefail
 exec 2>&1  # one stream, so the saved log keeps messages in order
 
-IMAGE=ghcr.io/dzau/penguins-etl:1.0.0
+IMAGE=ghcr.io/dzau/penguins-etl:1.0.1
 
 step() { printf '\n$ %s\n' "$*"; }
 
@@ -33,8 +33,8 @@ sg docker -c "docker --version"
 mkdir -p ~/penguins-run/output
 cd ~/penguins-run
 
-step docker run --rm -v "\$PWD/output:/app/output" $IMAGE
-sg docker -c "docker run --rm -v '$PWD/output:/app/output' $IMAGE"
+step docker run --rm --user "\$(id -u):\$(id -g)" -v "\$PWD/output:/app/output" $IMAGE
+sg docker -c "docker run --rm --user $(id -u):$(id -g) -v '$PWD/output:/app/output' $IMAGE"
 
 step ls -l output
 ls -l output

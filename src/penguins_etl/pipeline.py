@@ -98,17 +98,19 @@ def format_report(metrics: dict) -> str:
     """Return the run metrics as a short, aligned text report."""
     reasons = ", ".join(f"{k}: {v}" for k, v in metrics["rejected_by_reason"].items())
     files = metrics["output_files"]
-    lines = [
-        "Run metrics",
-        f"  records read        {metrics['records_read']:>6}   {metrics['input_file']}",
-        f"  records rejected    {metrics['records_rejected']:>6}   {reasons or '-'}",
-        f"  duplicates removed  {metrics['duplicates_removed']:>6}",
-        f"  missing sex filled  {metrics['missing_sex_filled']:>6}",
-        f"  records written     {metrics['records_written']:>6}   {files['clean']}",
-        f"  summary rows        {metrics['summary_rows_written']:>6}   {files['summary']}",
-        f"  elapsed time        {metrics['elapsed_seconds']:>6.3f} s",
-        f"  metrics file                 {files['metrics']}",
+    rows = [  # (label, count, note)
+        ("records read", metrics["records_read"], metrics["input_file"]),
+        ("records rejected", metrics["records_rejected"], reasons or "-"),
+        ("duplicates removed", metrics["duplicates_removed"], ""),
+        ("missing sex filled", metrics["missing_sex_filled"], ""),
+        ("records written", metrics["records_written"], files["clean"]),
+        ("summary rows", metrics["summary_rows_written"], files["summary"]),
     ]
+    lines = ["Run metrics"]
+    for label, count, note in rows:
+        lines.append(f"  {label:<18}  {count:>6}   {note}".rstrip())
+    lines.append(f"  {'elapsed time':<18}  {metrics['elapsed_seconds']:>6.3f} s")
+    lines.append(f"  {'metrics file':<18}  {'':>6}   {files['metrics']}")
     return "\n".join(lines)
 
 
@@ -145,8 +147,10 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     except PermissionError as error:
         print(
-            f"error: {error}\nCreate the output directory on the host before "
-            "the run (mkdir -p output), so that the container can write to it.",
+            f"error: {error}\n"
+            "The container's user may not write to the output directory. Create "
+            "it on the host first (mkdir -p output) and run the container as "
+            'your own user: docker run --user "$(id -u):$(id -g)" ...',
             file=sys.stderr,
         )
         return 1

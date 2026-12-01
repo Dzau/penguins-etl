@@ -24,7 +24,7 @@ import pandas as pd
 import pytest
 
 from penguins_etl.extract import EXPECTED_COLUMNS, extract
-from penguins_etl.load import CLEAN_FILE, SUMMARY_FILE, load
+from penguins_etl.load import CLEAN_FILE, REJECTED_FILE, SUMMARY_FILE, load
 from penguins_etl.pipeline import main, run_pipeline
 from penguins_etl.transform import CLEAN_COLUMNS, SUMMARY_COLUMNS, transform
 
@@ -131,7 +131,8 @@ def test_transform_strips_spaces_and_lowercases_sex(tmp_path):
 def test_row_with_missing_body_mass_is_rejected():
     result = transform(extract(FIXTURE))
 
-    missing = result.rejected[result.rejected["rejection_reason"] == "missing_body_mass_g"]
+    reasons = result.rejected["rejection_reason"]
+    missing = result.rejected[reasons == "missing_body_mass_g"]
     assert len(missing) == 1
     assert missing.iloc[0]["island"] == "Torgersen"
 
@@ -139,7 +140,8 @@ def test_row_with_missing_body_mass_is_rejected():
 def test_row_with_non_numeric_body_mass_is_rejected_with_original_value():
     result = transform(extract(FIXTURE))
 
-    invalid = result.rejected[result.rejected["rejection_reason"] == "invalid_body_mass_g"]
+    reasons = result.rejected["rejection_reason"]
+    invalid = result.rejected[reasons == "invalid_body_mass_g"]
     assert len(invalid) == 1
     assert invalid.iloc[0]["body_mass_g"] == "heavy"  # original text is kept
     assert "Chinstrap" not in result.clean["species"].tolist()
@@ -244,7 +246,7 @@ def test_complete_pipeline_on_fixture_saves_expected_summary(tmp_path):
 def test_complete_pipeline_on_sample_matches_expected_output(tmp_path):
     metrics = run_pipeline(SAMPLE, tmp_path)
 
-    for name in ("mass_by_species_island.csv", "penguins_clean.csv", "rejected_rows.csv"):
+    for name in (SUMMARY_FILE, CLEAN_FILE, REJECTED_FILE):
         actual = pd.read_csv(tmp_path / name)
         expected = pd.read_csv(SAMPLE_EXPECTED / name)
         pd.testing.assert_frame_equal(actual, expected, obj=name)
@@ -256,7 +258,8 @@ def test_complete_pipeline_on_sample_matches_expected_output(tmp_path):
 
 
 def test_command_line_returns_failing_status_for_missing_input(tmp_path, capsys):
-    status = main(["--input", str(tmp_path / "missing.csv"), "--output-dir", str(tmp_path)])
+    args = ["--input", str(tmp_path / "missing.csv"), "--output-dir", str(tmp_path)]
+    status = main(args)
 
     assert status == 1
     assert "Input file not found" in capsys.readouterr().err
