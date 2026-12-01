@@ -232,7 +232,20 @@ uv run pytest -v
 
 ## Cloud run on AWS EC2
 
-_Evidence of the EC2 run is added in the next update._
+The image from `ghcr.io` runs unchanged on an EC2 instance, with no build and
+no clone. The scripts in [`ec2/`](ec2/) follow DS2022 Class 09:
+
+1. Start the Learner Lab and update `~/.aws/credentials`.
+2. `bash ec2/launch.sh` starts an Ubuntu `t3.micro` instance (amd64) whose
+   user data ([`ec2/user_data.sh`](ec2/user_data.sh)) installs Docker, and
+   prints the next commands.
+3. [`ec2/run_on_ec2.sh`](ec2/run_on_ec2.sh) runs on the instance over `ssh`:
+   it prints the instance metadata, runs
+   `docker run --rm -v "$PWD/output:/app/output" ghcr.io/dzau/penguins-etl:1.0.0`,
+   lists and prints the saved files, and runs the tests.
+4. `scp` copies `output/` back, then the instance is terminated.
+
+_The log and saved output of the EC2 run will be added here._
 
 ## Repository layout
 
@@ -252,6 +265,7 @@ penguins-etl/
 │   ├── test_pipeline.py        # 16 test functions, 20 test cases
 │   └── data/                   # 8-row fixture and its expected summary
 ├── assets/                     # architecture diagram (SVG, PNG)
+├── ec2/                        # launch an EC2 instance and run the image there
 ├── .github/workflows/publish.yml   # test, build amd64 + arm64, push to ghcr.io
 └── LICENSE
 ```
