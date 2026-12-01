@@ -245,7 +245,59 @@ no clone. The scripts in [`ec2/`](ec2/) follow DS2022 Class 09:
    lists and prints the saved files, and runs the tests.
 4. `scp` copies `output/` back, then the instance is terminated.
 
-_The log and saved output of the EC2 run will be added here._
+### Evidence of the run (2026-12-01)
+
+The run used instance `i-063ba73466e1c4583`, a `t3.micro` (x86_64) in
+`us-east-1a`. It pulled the image from `ghcr.io` (no build), ran the
+pipeline, saved the four files to the mounted `output/` directory, and passed
+all 20 tests. The instance was then terminated.
+
+- Full session log: [`assets/ec2-run.txt`](assets/ec2-run.txt)
+- Saved output, copied back with `scp`:
+  [`assets/ec2-output/`](assets/ec2-output/). The three CSV files are
+  byte-identical to [`expected_output/`](expected_output/); only the time
+  fields in `run_metrics.json` differ.
+
+Excerpt of the log (the layer-by-layer pull progress is left out):
+
+```text
+== Which machine is this? (EC2 instance metadata, IMDSv2)
+instance-id                i-063ba73466e1c4583
+instance-type              t3.micro
+placement/availability-zone us-east-1a
+architecture               x86_64
+date (UTC)                 2026-12-01 19:41:51
+
+$ docker run --rm -v "$PWD/output:/app/output" ghcr.io/dzau/penguins-etl:1.0.0
+Unable to find image 'ghcr.io/dzau/penguins-etl:1.0.0' locally
+1.0.0: Pulling from dzau/penguins-etl
+...
+Digest: sha256:dd844d557db1b8f7fd6be0f5f75a84d773af626a341010a7efbc156c97c65a55
+Status: Downloaded newer image for ghcr.io/dzau/penguins-etl:1.0.0
+extract:   read 344 records from data/penguins.csv
+transform: kept 342, rejected 2, removed 0 duplicates
+load:      wrote 4 files to output
+...
+Run metrics
+  records read           344   data/penguins.csv
+  records rejected         2   missing_body_mass_g: 2
+  duplicates removed       0
+  missing sex filled       9
+  records written        342   output/penguins_clean.csv
+  summary rows             5   output/mass_by_species_island.csv
+  elapsed time         0.034 s
+  metrics file                 output/run_metrics.json
+
+$ ls -l output
+-rw-r--r-- 1 ubuntu ubuntu   165 Dec  1 19:42 mass_by_species_island.csv
+-rw-r--r-- 1 ubuntu ubuntu 16989 Dec  1 19:42 penguins_clean.csv
+-rw-r--r-- 1 ubuntu ubuntu   191 Dec  1 19:42 rejected_rows.csv
+-rw-r--r-- 1 ubuntu ubuntu   539 Dec  1 19:42 run_metrics.json
+
+$ docker run --rm ghcr.io/dzau/penguins-etl:1.0.0 pytest -q
+....................                                                     [100%]
+20 passed in 2.25s
+```
 
 ## Repository layout
 
@@ -264,7 +316,7 @@ penguins-etl/
 ├── tests/
 │   ├── test_pipeline.py        # 16 test functions, 20 test cases
 │   └── data/                   # 8-row fixture and its expected summary
-├── assets/                     # architecture diagram (SVG, PNG)
+├── assets/                     # architecture diagram (SVG, PNG), EC2 run log and output
 ├── ec2/                        # launch an EC2 instance and run the image there
 ├── .github/workflows/publish.yml   # test, build amd64 + arm64, push to ghcr.io
 └── LICENSE

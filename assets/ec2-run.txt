@@ -1,0 +1,125 @@
+== Waiting for the Docker install (user data) to finish
+cloud-init: done
+
+== Which machine is this? (EC2 instance metadata, IMDSv2)
+instance-id                i-063ba73466e1c4583
+instance-type              t3.micro
+placement/availability-zone us-east-1a
+public-ipv4                100.24.47.91
+architecture               x86_64
+date (UTC)                 2026-12-01 19:41:51
+
+$ docker --version
+Docker version 29.10.1, build c48360f
+
+$ docker run --rm -v $PWD/output:/app/output ghcr.io/dzau/penguins-etl:1.0.0
+Unable to find image 'ghcr.io/dzau/penguins-etl:1.0.0' locally
+1.0.0: Pulling from dzau/penguins-etl
+4ef583105939: Pulling fs layer
+40748add9f4f: Pulling fs layer
+0a69011ed158: Pulling fs layer
+3b257888febe: Pulling fs layer
+c088b11f575c: Pulling fs layer
+a72b22e81cc5: Pulling fs layer
+5298c9aebaeb: Pulling fs layer
+c3ce7bbab9b0: Pulling fs layer
+27b91212f5cd: Pulling fs layer
+3d5778818ae1: Pulling fs layer
+25380bfb4914: Pulling fs layer
+ffd3b285108a: Pulling fs layer
+417c38a04a62: Pulling fs layer
+4b509c2740a3: Pulling fs layer
+c3ce7bbab9b0: Download complete
+44136fa355b3: Download complete
+5298c9aebaeb: Download complete
+4ef583105939: Download complete
+27b91212f5cd: Download complete
+25380bfb4914: Download complete
+417c38a04a62: Download complete
+ffd3b285108a: Download complete
+4b509c2740a3: Download complete
+40748add9f4f: Download complete
+0a69011ed158: Download complete
+c088b11f575c: Download complete
+3d5778818ae1: Download complete
+3b257888febe: Download complete
+33323fc0e6cd: Download complete
+a72b22e81cc5: Download complete
+40748add9f4f: Pull complete
+0a69011ed158: Pull complete
+3b257888febe: Pull complete
+c088b11f575c: Pull complete
+a72b22e81cc5: Pull complete
+c3ce7bbab9b0: Pull complete
+5298c9aebaeb: Pull complete
+27b91212f5cd: Pull complete
+3d5778818ae1: Pull complete
+25380bfb4914: Pull complete
+417c38a04a62: Pull complete
+ffd3b285108a: Pull complete
+4ef583105939: Pull complete
+4b509c2740a3: Pull complete
+Digest: sha256:dd844d557db1b8f7fd6be0f5f75a84d773af626a341010a7efbc156c97c65a55
+Status: Downloaded newer image for ghcr.io/dzau/penguins-etl:1.0.0
+extract:   read 344 records from data/penguins.csv
+transform: kept 342, rejected 2, removed 0 duplicates
+load:      wrote 4 files to output
+
+Average body mass by species and island
+  species    island  penguin_count  avg_body_mass_kg
+   Adelie    Biscoe             44             3.710
+   Adelie     Dream             56             3.688
+   Adelie Torgersen             51             3.706
+Chinstrap     Dream             68             3.733
+   Gentoo    Biscoe            123             5.076
+
+Run metrics
+  records read           344   data/penguins.csv
+  records rejected         2   missing_body_mass_g: 2
+  duplicates removed       0
+  missing sex filled       9
+  records written        342   output/penguins_clean.csv
+  summary rows             5   output/mass_by_species_island.csv
+  elapsed time         0.034 s
+  metrics file                 output/run_metrics.json
+
+$ ls -l output
+total 32
+-rw-r--r-- 1 ubuntu ubuntu   165 Dec  1 19:42 mass_by_species_island.csv
+-rw-r--r-- 1 ubuntu ubuntu 16989 Dec  1 19:42 penguins_clean.csv
+-rw-r--r-- 1 ubuntu ubuntu   191 Dec  1 19:42 rejected_rows.csv
+-rw-r--r-- 1 ubuntu ubuntu   539 Dec  1 19:42 run_metrics.json
+
+$ cat output/mass_by_species_island.csv
+species,island,penguin_count,avg_body_mass_kg
+Adelie,Biscoe,44,3.71
+Adelie,Dream,56,3.688
+Adelie,Torgersen,51,3.706
+Chinstrap,Dream,68,3.733
+Gentoo,Biscoe,123,5.076
+
+$ cat output/run_metrics.json
+{
+  "input_file": "data/penguins.csv",
+  "started_at_utc": "2026-12-01T19:42:00+00:00",
+  "elapsed_seconds": 0.0338,
+  "records_read": 344,
+  "records_rejected": 2,
+  "rejected_by_reason": {
+    "missing_body_mass_g": 2
+  },
+  "duplicates_removed": 0,
+  "missing_sex_filled": 9,
+  "records_written": 342,
+  "summary_rows_written": 5,
+  "output_files": {
+    "clean": "output/penguins_clean.csv",
+    "summary": "output/mass_by_species_island.csv",
+    "rejected": "output/rejected_rows.csv",
+    "metrics": "output/run_metrics.json"
+  }
+}
+
+$ docker run --rm ghcr.io/dzau/penguins-etl:1.0.0 pytest -q
+....................                                                     [100%]
+20 passed in 2.25s
