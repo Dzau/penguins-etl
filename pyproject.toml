@@ -1,0 +1,27 @@
+[project]
+name = "penguins-etl"
+version = "1.0.0"
+description = "Data Project 1: containerized ETL pipeline for the Palmer Penguins dataset"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.13"
+dependencies = [
+    "pandas>=2.2",
+]
+
+[dependency-groups]
+# Installed in the image too, so the tests can run inside the container.
+dev = [
+    "pytest>=8.3",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+# The container runs as a non-root user that may not write to /app,
+# so pytest's cache directory is turned off.
+addopts = "-p no:cacheprovider"

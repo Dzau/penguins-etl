@@ -1,0 +1,150 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1220" height="650" viewBox="0 0 1220 650" font-family="Helvetica, Arial, sans-serif" font-size="13" fill="#1f2937">
+  <title>penguins-etl architecture: host input, one Docker container with extract, transform and load, host output, and the GitHub Actions to ghcr.io build path</title>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#374151"/>
+    </marker>
+    <style>
+      .mono { font-family: Menlo, Consolas, "DejaVu Sans Mono", monospace; }
+      .stage { fill: #ffffff; stroke: #2f4b7c; stroke-width: 1.6; }
+      .host { fill: #f3f4f6; stroke: #6b7280; stroke-width: 1.4; }
+      .ext { fill: #fff7e6; stroke: #c27c0e; stroke-width: 1.4; }
+      .flow { stroke: #374151; stroke-width: 1.8; fill: none; marker-end: url(#arrow); }
+      .flowdash { stroke: #374151; stroke-width: 1.6; fill: none; stroke-dasharray: 6 4; marker-end: url(#arrow); }
+      .label { font-size: 12px; fill: #374151; }
+      .h { font-weight: bold; font-size: 16px; }
+      .small { font-size: 12px; fill: #4b5563; }
+    </style>
+  </defs>
+
+  <!-- background (keeps the diagram readable in dark mode) -->
+  <rect width="1220" height="650" fill="#ffffff"/>
+
+  <!-- ===== Container boundary ===== -->
+  <rect x="232" y="58" width="730" height="360" rx="12" fill="#eef4fb" stroke="#4a6fa5" stroke-width="2" stroke-dasharray="9 6"/>
+  <text x="250" y="83" font-weight="bold" font-size="14">Docker container: penguins-etl:1.0.0</text>
+  <text x="520" y="83" class="small">python:3.13-slim · pandas · runs as non-root user "app" · WORKDIR /app</text>
+
+  <!-- orchestrator -->
+  <rect x="260" y="96" width="685" height="40" rx="6" fill="#dde8f6" stroke="#4a6fa5" stroke-width="1.2"/>
+  <text x="602" y="113" text-anchor="middle"><tspan font-weight="bold" class="mono">pipeline.py</tspan> runs Extract → Transform → Load, times the run, and counts</text>
+  <text x="602" y="129" text-anchor="middle">records read / rejected / written (run metrics → run_metrics.json and stdout)</text>
+
+  <!-- Extract -->
+  <rect x="260" y="158" width="160" height="225" rx="8" class="stage"/>
+  <text x="340" y="184" text-anchor="middle" class="h">Extract</text>
+  <text x="340" y="203" text-anchor="middle" class="mono" font-size="12">extract.py</text>
+  <text x="272" y="232">• read CSV, every</text>
+  <text x="283" y="249">value as text</text>
+  <text x="272" y="270">• "NA" / blank →</text>
+  <text x="283" y="287">missing</text>
+  <text x="272" y="308">• require the 8</text>
+  <text x="283" y="325">columns, else error</text>
+
+  <!-- Transform -->
+  <rect x="490" y="158" width="235" height="225" rx="8" class="stage"/>
+  <text x="607" y="184" text-anchor="middle" class="h">Transform</text>
+  <text x="607" y="203" text-anchor="middle" class="mono" font-size="12">transform.py</text>
+  <text x="502" y="228">• strip text, lowercase sex</text>
+  <text x="502" y="246">• convert text → numbers</text>
+  <text x="502" y="264">• reject rows with missing /</text>
+  <text x="513" y="281">invalid / ≤ 0 body mass</text>
+  <text x="502" y="299">• drop exact duplicates</text>
+  <text x="502" y="317">• missing sex → "unknown"</text>
+  <text x="502" y="335">• body_mass_kg = g ÷ 1000</text>
+  <text x="502" y="353">• count + mean kg by</text>
+  <text x="513" y="370">species × island</text>
+
+  <!-- Load -->
+  <rect x="795" y="158" width="150" height="225" rx="8" class="stage"/>
+  <text x="870" y="184" text-anchor="middle" class="h">Load</text>
+  <text x="870" y="203" text-anchor="middle" class="mono" font-size="12">load.py</text>
+  <text x="806" y="232">• create the output</text>
+  <text x="817" y="249">directory if needed</text>
+  <text x="806" y="270">• write 3 CSV files</text>
+  <text x="806" y="291">• write the metrics</text>
+  <text x="817" y="308">as JSON</text>
+
+  <!-- ===== Host input ===== -->
+  <rect x="18" y="200" width="172" height="130" rx="8" class="host"/>
+  <text x="104" y="226" text-anchor="middle" font-weight="bold" font-size="15">Sample input</text>
+  <text x="104" y="248" text-anchor="middle" class="mono" font-size="12">data/penguins.csv</text>
+  <text x="104" y="270" text-anchor="middle">CSV · 344 rows</text>
+  <text x="104" y="288" text-anchor="middle">8 columns</text>
+  <text x="104" y="306" text-anchor="middle">"NA" = missing</text>
+  <text x="104" y="352" text-anchor="middle" class="small" font-weight="bold">Host directory</text>
+  <text x="104" y="368" text-anchor="middle" class="small">mounted read-only at</text>
+  <text x="104" y="384" text-anchor="middle" class="small mono">/app/data</text>
+  <text x="104" y="400" text-anchor="middle" class="small">(a copy is also in the image)</text>
+
+  <!-- ===== Host output ===== -->
+  <rect x="1012" y="180" width="195" height="170" rx="8" class="host"/>
+  <text x="1109" y="206" text-anchor="middle" font-weight="bold" font-size="15">Saved output</text>
+  <text x="1109" y="228" text-anchor="middle" class="mono" font-size="13" font-weight="bold">output/</text>
+  <text x="1022" y="252" class="mono" font-size="11">penguins_clean.csv</text>
+  <text x="1022" y="270" class="mono" font-size="11">mass_by_species_island.csv</text>
+  <text x="1022" y="288" class="mono" font-size="11">rejected_rows.csv</text>
+  <text x="1022" y="306" class="mono" font-size="11">run_metrics.json</text>
+  <text x="1022" y="332" class="small">342 + 5 + 2 rows, metrics</text>
+  <text x="1109" y="372" text-anchor="middle" class="small" font-weight="bold">Host directory</text>
+  <text x="1109" y="388" text-anchor="middle" class="small">mounted read-write at</text>
+  <text x="1109" y="404" text-anchor="middle" class="small mono">/app/output</text>
+  <text x="1109" y="420" text-anchor="middle" class="small">persists after the container exits</text>
+
+  <!-- ===== Data-flow arrows (main row) ===== -->
+  <line x1="190" y1="265" x2="258" y2="265" class="flow"/>
+  <text x="211" y="256" text-anchor="middle" class="label">CSV</text>
+
+  <line x1="420" y1="265" x2="488" y2="265" class="flow"/>
+  <text x="454" y="244" text-anchor="middle" class="label">DataFrame</text>
+  <text x="454" y="257" text-anchor="middle" class="label">(text)</text>
+
+  <line x1="725" y1="265" x2="793" y2="265" class="flow"/>
+  <text x="759" y="228" text-anchor="middle" class="label">clean rows,</text>
+  <text x="759" y="242" text-anchor="middle" class="label">summary,</text>
+  <text x="759" y="256" text-anchor="middle" class="label">rejected</text>
+
+  <line x1="945" y1="265" x2="1010" y2="265" class="flow"/>
+  <text x="987" y="244" text-anchor="middle" class="label">CSV +</text>
+  <text x="987" y="257" text-anchor="middle" class="label">JSON</text>
+
+  <!-- ===== Build and distribution (external services) ===== -->
+  <line x1="18" y1="452" x2="1205" y2="452" stroke="#d1d5db" stroke-width="1"/>
+  <text x="18" y="476" font-weight="bold" font-size="14">Build and distribution</text>
+  <text x="190" y="476" class="small">external services, used to publish the image and to run it in the cloud (extra credit)</text>
+
+  <rect x="40" y="500" width="220" height="110" rx="8" class="ext"/>
+  <text x="150" y="526" text-anchor="middle" font-weight="bold" font-size="14">GitHub repository</text>
+  <text x="150" y="546" text-anchor="middle" class="mono" font-size="12">Dzau/penguins-etl</text>
+  <text x="150" y="568" text-anchor="middle">code, Dockerfile,</text>
+  <text x="150" y="585" text-anchor="middle">uv.lock, sample data</text>
+
+  <rect x="340" y="500" width="220" height="110" rx="8" class="ext"/>
+  <text x="450" y="526" text-anchor="middle" font-weight="bold" font-size="14">GitHub Actions</text>
+  <text x="450" y="546" text-anchor="middle" class="mono" font-size="12">publish.yml</text>
+  <text x="450" y="568" text-anchor="middle">tests in the container,</text>
+  <text x="450" y="585" text-anchor="middle">builds amd64 + arm64</text>
+
+  <rect x="640" y="500" width="240" height="110" rx="8" class="ext"/>
+  <text x="760" y="526" text-anchor="middle" font-weight="bold" font-size="14">GitHub Container Registry</text>
+  <text x="760" y="548" text-anchor="middle" class="mono" font-size="12">ghcr.io/dzau/</text>
+  <text x="760" y="565" text-anchor="middle" class="mono" font-size="12">penguins-etl:1.0.0</text>
+  <text x="760" y="587" text-anchor="middle">public image</text>
+
+  <rect x="960" y="500" width="230" height="110" rx="8" class="ext"/>
+  <text x="1075" y="526" text-anchor="middle" font-weight="bold" font-size="14">Any Docker host</text>
+  <text x="1075" y="546" text-anchor="middle">your laptop or an</text>
+  <text x="1075" y="563" text-anchor="middle">AWS EC2 instance (amd64)</text>
+  <text x="1075" y="585" text-anchor="middle" class="mono" font-size="12">docker run ghcr.io/…</text>
+
+  <line x1="260" y1="555" x2="338" y2="555" class="flow"/>
+  <text x="299" y="546" text-anchor="middle" class="label">tag v1.0.0</text>
+  <line x1="560" y1="555" x2="638" y2="555" class="flow"/>
+  <text x="599" y="546" text-anchor="middle" class="label">push image</text>
+  <line x1="880" y1="555" x2="958" y2="555" class="flow"/>
+  <text x="919" y="546" text-anchor="middle" class="label">docker pull</text>
+
+  <!-- the pulled image runs as the container above -->
+  <path d="M1075,500 L1075,438 L900,438 L900,420" class="flowdash"/>
+  <text x="1067" y="490" text-anchor="end" class="label">starts the container above</text>
+</svg>

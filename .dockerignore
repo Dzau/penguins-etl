@@ -1,0 +1,23 @@
+# Built for this computer; the image builds its own .venv
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Repository history and CI config are not part of the program
+.git/
+.github/
+
+# Credentials and keys
+.env
+.aws/
+*.pem
+
+# Run results stay on the host (the output directory is mounted)
+output/
+
+# Documentation only
+assets/
+README.md
+LICENSE
+.DS_Store
